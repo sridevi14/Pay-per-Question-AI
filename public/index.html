@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GOAT Payment Agent</title>
+  <style>
+    :root {
+      --bg: #0a0b0f;
+      --surface: #13151c;
+      --border: #1e2130;
+      --accent: #f7931a;
+      --accent2: #6c63ff;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .logo span { color: var(--text); font-weight: 400; font-size: 14px; }
+
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .badge {
+      background: var(--border);
+      border: 1px solid #2a2d40;
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge.green { border-color: var(--green); color: var(--green); }
+    .badge.orange { border-color: var(--accent); color: var(--accent); }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    main {
+      flex: 1;
+      max-width: 820px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    /* Wallet card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 14px;
+    }
+
+    .wallet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wallet-info { display: flex; flex-direction: column; gap: 4px; }
+
+    .wallet-address {
+      font-family: monospace;
+      font-size: 14px;
+      color: var(--accent2);
+    }
+
+    .wallet-balance { font-size: 13px; color: var(--muted); }
+
+    button {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      white-space: nowrap;
+    }
+
+    button:hover { opacity: .88; }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+
+    .btn-ghost:hover { background: rgba(247,147,26,.08); }
+
+    /* Agent info */
+    .agent-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+
+    .agent-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+
+    .agent-stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .agent-stat-value { font-size: 15px; font-weight: 600; color: var(--text); word-break: break-all; }
+
+    /* Chat section */
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 15px;
+      color: var(--text);
+      resize: vertical;
+      min-height: 80px;
+      font-family: inherit;
+      transition: border-color .15s;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent2);
+    }
+
+    .ask-btn {
+      background: var(--accent2);
+      align-self: flex-end;
+      padding: 12px 28px;
+    }
+
+    /* Payment status banner */
+    #status-banner {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 14px;
+      display: none;
+    }
+
+    #status-banner.show { display: block; }
+    #status-banner.info { border-color: var(--accent2); color: var(--accent2); }
+    #status-banner.warn { border-color: var(--yellow); color: var(--yellow); }
+    #status-banner.success { border-color: var(--green); color: var(--green); }
+    #status-banner.error { border-color: var(--red); color: var(--red); }
+
+    /* Messages */
+    .messages { display: flex; flex-direction: column; gap: 16px; }
+
+    .msg {
+      border-radius: 10px;
+      padding: 16px 18px;
+      line-height: 1.6;
+      font-size: 15px;
+      animation: fadein .25s ease;
+    }
+
+    @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    .msg.user {
+      background: rgba(108, 99, 255, .12);
+      border: 1px solid rgba(108, 99, 255, .25);
+      align-self: flex-end;
+      max-width: 80%;
+    }
+
+    .msg.agent {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      align-self: flex-start;
+      max-width: 90%;
+    }
+
+    .msg-meta {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .msg-meta a { color: var(--accent); text-decoration: none; }
+    .msg-meta a:hover { text-decoration: underline; }
+
+    /* Payment steps overlay */
+    #pay-steps {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: none;
+    }
+
+    #pay-steps.show { display: block; }
+
+    .step {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .step:last-child { border-bottom: none; }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-num.active { background: var(--accent2); color: #fff; }
+    .step-num.done { background: var(--green); color: #fff; }
+
+    .step-body { flex: 1; }
+    .step-title { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .step-desc { font-size: 13px; color: var(--muted); word-break: break-all; }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    🐐 GOAT Agent
+    <span>/ Pay-per-Question AI</span>
+  </div>
+  <div class="badges">
+    <div class="badge orange"><div class="dot"></div>GOAT Testnet3</div>
+    <div class="badge" id="chain-badge">Chain 48816</div>
+    <div class="badge" id="payment-badge">x402</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- Wallet card -->
+  <div class="card">
+    <div class="card-title">Your Wallet</div>
+    <div class="wallet-row">
+      <div class="wallet-info">
+        <div class="wallet-address" id="wallet-addr">Not connected</div>
+        <div class="wallet-balance" id="wallet-balance">Connect MetaMask to continue</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="connect-btn" onclick="connectWallet()">Connect MetaMask</button>
+        <button id="fix-btn" class="btn-ghost" onclick="addFixedNetwork()" style="display:none">Fix Network</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agent info -->
+  <div class="card">
+    <div class="card-title">Agent Info</div>
+    <div class="agent-grid" id="agent-grid">
+      <div class="agent-stat">
+        <div class="agent-stat-label">Agent</div>
+        <div class="agent-stat-value" id="stat-agent">Loading...</div>
+      </div>
+      <div class="agent-stat">
+        <div class="agent-stat-label">Price per Question</div>
+        <div class="agent-stat-value" id="stat-price">0.1 USDC</div>
+      </div>
+      <div class="agent-stat">
+        <div class="agent-stat-label">Network</div>
+        <div class="agent-stat-value">GOAT Testnet3</div>
+      </div>
+      <div class="agent-stat">
+        <div class="agent-stat-label">Protocol</div>
+        <div class="agent-stat-value">x402 + ERC-8004</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chat -->
+  <div class="card">
+    <div class="card-title">Ask the Agent</div>
+    <div class="chat-box">
+      <div class="chat-input-row">
+        <textarea id="question" placeholder="Ask anything… each message costs 0.1 USDC on GOAT Testnet3" rows="3"></textarea>
+        <button class="ask-btn" id="ask-btn" onclick="askQuestion()" disabled>Ask →</button>
+      </div>
+
+      <!-- Status banner -->
+      <div id="status-banner"></div>
+
+      <!-- Payment steps -->
+      <div id="pay-steps">
+        <div class="card-title" style="margin-bottom:12px">Payment Flow</div>
+        <div class="step">
+          <div class="step-num" id="step1-num">1</div>
+          <div class="step-body">
+            <div class="step-title">Create Payment Order</div>
+            <div class="step-desc" id="step1-desc">Requesting order from x402 API...</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" id="step2-num">2</div>
+          <div class="step-body">
+            <div class="step-title">Send USDC via MetaMask</div>
+            <div class="step-desc" id="step2-desc">Waiting for payment instruction...</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" id="step3-num">3</div>
+          <div class="step-body">
+            <div class="step-title">Confirm On-Chain</div>
+            <div class="step-desc" id="step3-desc">Polling for blockchain confirmation...</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num" id="step4-num">4</div>
+          <div class="step-body">
+            <div class="step-title">Get AI Answer</div>
+            <div class="step-desc" id="step4-desc">Waiting...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages" id="messages"></div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Built on <a href="https://goat.network" target="_blank">GOAT Network</a> — Bitcoin L2 for the Agent Economy &nbsp;|&nbsp;
+  <a href="https://explorer.testnet3.goat.network" target="_blank">Explorer</a> &nbsp;|&nbsp;
+  x402 + ERC-8004
+</footer>
+
+<script>
+  // ── Constants ────────────────────────────────────────────────
+  const GOAT_CHAIN_ID     = '0xBEB0'  // 48816 — correct
+  const GOAT_CHAIN_ID_ALT = '0xBEF0'  // 48880 — wrong but MetaMask may have saved this
+  const GOAT_CHAIN = {
+    chainId:  GOAT_CHAIN_ID,
+    chainName: 'GOAT Testnet3',
+    nativeCurrency: { name: 'BTC', symbol: 'BTC', decimals: 18 },
+    rpcUrls: ['https://rpc.testnet3.goat.network'],
+    blockExplorerUrls: ['https://explorer.testnet3.goat.network'],
+  }
+  // Same chain, different RPC — lets MetaMask add it even when the primary URL is taken
+  const GOAT_CHAIN_FIXED = {
+    chainId:  GOAT_CHAIN_ID,
+    chainName: 'GOAT Testnet3 (Fixed)',
+    nativeCurrency: { name: 'BTC', symbol: 'BTC', decimals: 18 },
+    rpcUrls: ['https://rpc.ankr.com/goat_testnet'],
+    blockExplorerUrls: ['https://explorer.testnet3.goat.network'],
+  }
+  const USDC_CONTRACT = '0x29d1ee93e9ecf6e50f309f498e40a6b42d352fa1'
+  const USDC_DECIMALS = 6
+
+  // ERC-20 transfer ABI (just the transfer function)
+  const ERC20_TRANSFER_ABI = [
+    { type: 'function', name: 'transfer', inputs: [{ name: 'to', type: 'address' }, { name: 'value', type: 'uint256' }], outputs: [{ name: '', type: 'bool' }] },
+    { type: 'function', name: 'balanceOf', inputs: [{ name: 'account', type: 'address' }], outputs: [{ name: '', type: 'uint256' }] },
+  ]
+
+  let walletAddress = null
+  let provider = null
+
+  // ── Load agent info on page load ─────────────────────────────
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const res = await fetch('/agent')
+      const data = await res.json()
+      document.getElementById('stat-agent').textContent =
+        data.identity?.name || data.agent || 'GOAT Agent'
+      document.getElementById('stat-price').textContent =
+        data.services?.[0]?.price || '0.1 USDC'
+    } catch {}
+
+    // Auto-connect if already authorized
+    if (window.ethereum) {
+      const accounts = await window.ethereum.request({ method: 'eth_accounts' }).catch(() => [])
+      if (accounts[0]) {
+        walletAddress = accounts[0]
+        onConnected()
+      }
+    }
+  })
+
+  // ── MetaMask connect ──────────────────────────────────────────
+  async function connectWallet() {
+    if (!window.ethereum) {
+      setStatus('MetaMask not found. Please install it from metamask.io', 'error')
+      return
+    }
+
+    setStatus('Connecting MetaMask...', 'info')
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' })
+      walletAddress = accounts[0]
+      await switchToGoatNetwork()
+      onConnected()
+    } catch (err) {
+      if (err.message && err.message.includes('same RPC endpoint')) {
+        showWrongChainGuide()
+      } else {
+        setStatus('Connection cancelled: ' + err.message, 'error')
+      }
+    }
+  }
+
+  async function switchToGoatNetwork() {
+    // 1. Try switching to the correct chain (0xBEB0 = 48816)
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: GOAT_CHAIN_ID }],
+      })
+      return // success
+    } catch (err1) {
+      if (err1.code !== 4902 && !(err1.message && err1.message.includes('same RPC'))) {
+        throw err1 // unexpected error, bubble up
+      }
+    }
+
+    // 2. Chain 48816 not found — try adding it via primary RPC
+    try {
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [GOAT_CHAIN],
+      })
+      return
+    } catch (addErr) {
+      if (!(addErr.message && addErr.message.includes('same RPC'))) {
+        throw addErr
+      }
+      // Primary RPC already taken by the wrong-chain-ID network — use Ankr RPC fallback
+    }
+
+    // 3. Add via Ankr backup RPC (different URL, so MetaMask will accept it)
+    try {
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [GOAT_CHAIN_FIXED],
+      })
+      setStatus(
+        'Added "GOAT Testnet3 (Fixed)" with correct chain ID 48816 via Ankr RPC. ' +
+        'Make sure MetaMask is switched to this network before paying.',
+        'warn'
+      )
+      return
+    } catch (fixErr) {
+      // User rejected or both RPCs blocked — last resort, try the wrong chain ID
+    }
+
+    // 4. Last resort: switch to whatever MetaMask has (48880) and warn loudly
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: GOAT_CHAIN_ID_ALT }],
+      })
+      document.getElementById('fix-btn').style.display = 'inline-block'
+      setStatus(
+        '⚠️ MetaMask is on chain 48880 (wrong). Payments will fail. ' +
+        'Click the <strong>Fix Network</strong> button to add the correct network.',
+        'warn'
+      )
+    } catch {
+      showWrongChainGuide()
+    }
+  }
+
+  async function addFixedNetwork() {
+    if (!window.ethereum) return
+    try {
+      await window.ethereum.request({
+        method: 'wallet_addEthereumChain',
+        params: [GOAT_CHAIN_FIXED],
+      })
+      setStatus('Network added! Switch MetaMask to "GOAT Testnet3 (Fixed)" then click Connect again.', 'success')
+    } catch (err) {
+      if (err.code === 4001) return // user rejected
+      setStatus('Could not add network: ' + err.message, 'error')
+    }
+  }
+
+  function showWrongChainGuide() {
+    document.getElementById('fix-btn').style.display = 'inline-block'
+    document.getElementById('status-banner').className = 'show error'
+    document.getElementById('status-banner').innerHTML = `
+      <strong>MetaMask chain ID mismatch (has 48880, needs 48816).</strong><br><br>
+      Click the <strong>Fix Network</strong> button above — it adds a corrected network via a backup RPC.<br>
+      Then switch MetaMask to "GOAT Testnet3 (Fixed)" and click Connect again.
+    `
+  }
+
+  function onConnected() {
+    const short = walletAddress.slice(0, 6) + '...' + walletAddress.slice(-4)
+    document.getElementById('wallet-addr').textContent = walletAddress
+    document.getElementById('wallet-balance').textContent = 'Connected ✓ (GOAT Testnet3)'
+    document.getElementById('connect-btn').textContent = short
+    document.getElementById('connect-btn').classList.add('btn-ghost')
+    document.getElementById('ask-btn').disabled = false
+    clearStatus()
+    loadUsdcBalance()
+  }
+
+  async function loadUsdcBalance() {
+    if (!walletAddress || !window.ethereum) return
+    try {
+      const data = encodeBalanceOf(walletAddress)
+      const result = await window.ethereum.request({
+        method: 'eth_call',
+        params: [{ to: USDC_CONTRACT, data }, 'latest'],
+      })
+      const raw = BigInt(result)
+      const usdc = Number(raw) / 10 ** USDC_DECIMALS
+      document.getElementById('wallet-balance').textContent =
+        `USDC Balance: ${usdc.toFixed(4)} USDC (GOAT Testnet3)`
+    } catch {}
+  }
+
+  // ── Ask a question (full payment flow) ───────────────────────
+  async function askQuestion() {
+    const question = document.getElementById('question').value.trim()
+    if (!question) { setStatus('Please enter a question.', 'warn'); return }
+    if (!walletAddress) { setStatus('Connect your wallet first.', 'warn'); return }
+
+    document.getElementById('ask-btn').disabled = true
+    showPaySteps()
+    appendMsg('user', question)
+    document.getElementById('question').value = ''
+
+    try {
+      // ── Step 1: Hit /chat without payment → get 402 ──────────
+      setStep(1, 'active', 'Requesting payment order from x402 API...')
+      setStatus('<span class="spinner"></span>Creating payment order...', 'info')
+
+      const r1 = await fetch('/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type':   'application/json',
+          'X-From-Address': walletAddress,
+        },
+        body: JSON.stringify({ question }),
+      })
+
+      if (r1.status !== 402) {
+        const d = await r1.json()
+        throw new Error(d.error || `Unexpected status ${r1.status}`)
+      }
+
+      const orderData = await r1.json()
+      const { orderId, payToAddress, amountWei } = orderData
+
+      setStep(1, 'done', `Order created: ${orderId}`)
+
+      // ── Step 2: Send USDC via MetaMask ────────────────────────
+      setStep(2, 'active', `Sending ${Number(amountWei) / 1e6} USDC to ${payToAddress}`)
+      setStatus(`<span class="spinner"></span>Approve the USDC transfer in MetaMask...`, 'warn')
+
+      const txHash = await sendUsdc(payToAddress, BigInt(amountWei))
+      setStep(2, 'done', `TX sent: ${txHash.slice(0, 18)}...`)
+
+      // ── Step 3: Poll for confirmation ─────────────────────────
+      setStep(3, 'active', 'Waiting for on-chain confirmation...')
+      setStatus('<span class="spinner"></span>Confirming payment on GOAT Testnet3...', 'info')
+
+      await pollForConfirmation(orderId)
+      setStep(3, 'done', 'Payment confirmed!')
+
+      // ── Step 4: Retry /chat with payment proof ────────────────
+      setStep(4, 'active', 'Fetching AI answer...')
+      setStatus('<span class="spinner"></span>Getting your answer...', 'info')
+
+      const r2 = await fetch('/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Order-ID':   orderId,
+        },
+        body: JSON.stringify({ question }),
+      })
+
+      const result = await r2.json()
+      if (!r2.ok) throw new Error(result.error || 'Failed to get answer')
+
+      setStep(4, 'done', 'Answer received!')
+      clearStatus()
+      hidePaySteps()
+
+      appendMsg('agent', result.answer, {
+        orderId,
+        txHash,
+        paidUsdc: result.paidUsdc,
+      })
+
+    } catch (err) {
+      setStatus('Error: ' + err.message, 'error')
+      hidePaySteps()
+    } finally {
+      document.getElementById('ask-btn').disabled = false
+      loadUsdcBalance()
+    }
+  }
+
+  // ── Send USDC via MetaMask ERC-20 transfer ────────────────────
+  async function sendUsdc(to, amountWei) {
+    const data = encodeTransfer(to, amountWei)
+
+    // Explicit gas limit — GOAT testnet's estimator often returns way too high.
+    // ERC-20 transfer() uses ~25k–65k gas; 100k is a safe cap well under the 16,777,216 block limit.
+    const GAS_LIMIT = '0x186A0' // 100,000
+
+    const txHash = await window.ethereum.request({
+      method: 'eth_sendTransaction',
+      params: [{
+        from: walletAddress,
+        to:   USDC_CONTRACT,
+        data,
+        gas:  GAS_LIMIT,
+      }],
+    })
+    return txHash
+  }
+
+  // ── Poll order status ─────────────────────────────────────────
+  async function pollForConfirmation(orderId, maxAttempts = 30, interval = 3000) {
+    for (let i = 0; i < maxAttempts; i++) {
+      await sleep(interval)
+      try {
+        const res = await fetch(`/payment/status/${orderId}`)
+        const status = await res.json()
+        document.getElementById('step3-desc').textContent =
+          `Poll ${i + 1}/${maxAttempts}: ${status.status || 'checking...'}`
+
+        if (status.status === 'PAYMENT_CONFIRMED' || status.status === 'INVOICED') {
+          return status
+        }
+
+        if (status.status === 'CHECKOUT_VERIFIED') {
+          document.getElementById('step3-desc').textContent =
+            `Poll ${i + 1}/${maxAttempts}: CHECKOUT_VERIFIED (waiting for on-chain tx hash).`;
+        }
+
+        if (status.status === 'EXPIRED' || status.status === 'FAILED') {
+          throw new Error(`Payment ${status.status}`)
+        }
+      } catch (err) {
+        if (err.message.includes('EXPIRED') || err.message.includes('FAILED')) throw err
+      }
+    }
+    throw new Error('Payment confirmation timed out. Check the explorer and verify you paid 0.1 USDC to the payToAddress on GOAT Testnet3.')
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────
+  function setStatus(html, type) {
+    const el = document.getElementById('status-banner')
+    el.innerHTML = html
+    el.className = 'show ' + (type || 'info')
+  }
+
+  function clearStatus() {
+    const el = document.getElementById('status-banner')
+    el.className = ''
+    el.innerHTML = ''
+  }
+
+  function showPaySteps() {
+    document.getElementById('pay-steps').classList.add('show')
+    ;['1','2','3','4'].forEach(n => {
+      document.getElementById(`step${n}-num`).className = 'step-num'
+    })
+  }
+
+  function hidePaySteps() {
+    document.getElementById('pay-steps').classList.remove('show')
+  }
+
+  function setStep(n, state, desc) {
+    const num = document.getElementById(`step${n}-num`)
+    const descEl = document.getElementById(`step${n}-desc`)
+    num.className = 'step-num ' + state
+    if (desc) descEl.textContent = desc
+  }
+
+  function appendMsg(role, text, meta) {
+    const box = document.getElementById('messages')
+    const div = document.createElement('div')
+    div.className = 'msg ' + role
+
+    let html = `<div>${escapeHtml(text)}</div>`
+    if (meta) {
+      const explorerBase = 'https://explorer.testnet3.goat.network'
+      html += `<div class="msg-meta">`
+      if (meta.paidUsdc !== undefined) html += `<span>Paid: ${meta.paidUsdc} USDC</span>`
+      if (meta.orderId)  html += `<span>Order: ${meta.orderId.slice(0,16)}...</span>`
+      if (meta.txHash)   html += `<a href="${explorerBase}/tx/${meta.txHash}" target="_blank">View TX ↗</a>`
+      html += `</div>`
+    }
+
+    div.innerHTML = html
+    box.appendChild(div)
+    div.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\n/g, '<br>')
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
+
+  // ── ABI encoding helpers (no ethers.js needed in browser) ─────
+  function padHex(hex, bytes = 32) {
+    return hex.replace('0x', '').padStart(bytes * 2, '0')
+  }
+
+  function encodeTransfer(to, amount) {
+    // function selector for transfer(address,uint256)
+    const selector = '0xa9059cbb'
+    const toEncoded = padHex(to)
+    const amountHex = amount.toString(16)
+    const amountEncoded = padHex(amountHex)
+    return selector + toEncoded + amountEncoded
+  }
+
+  function encodeBalanceOf(addr) {
+    const selector = '0x70a08231'
+    return selector + padHex(addr)
+  }
+</script>
+
+</body>
+</html>
